@@ -1,0 +1,5 @@
+variant,MOTA,IDF1,ID_switches,FN,FP,GT_boxes,pred_boxes,track_ids,preprocess_ms_per_frame,detect_track_ms_per_frame
+bright,0.0628,0.1333,676,2544,390,3852,1698,16,0.0,175.7
+dark_raw,0.0657,0.1284,612,2627,360,3852,1585,14,30.3,169.6
+gamma04,0.0571,0.1374,699,2545,388,3852,1695,17,79.5,171.4
+zero_dce,0.0460,0.1321,709,2588,378,3852,1642,17,6070.5,163.8

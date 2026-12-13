@@ -1,0 +1,63 @@
+{
+  "sequence": "MOT17-02 train, first 150 frames, 1920x1080, 30fps",
+  "synthetic_low_light": "I_dark = 255*(I/255)^2.0",
+  "detector": "YOLO11n COCO pretrained, person only, imgsz=960, conf=0.1, NMS IoU=0.7",
+  "tracker": "Ultralytics ByteTrack implementation with scripts/bytetrack_lowlight.yaml (default thresholds track_high=0.25, track_low=0.1, new_track=0.25), Zhang et al. ECCV 2022",
+  "gt_filter": "consider=1 and class=1 (pedestrian)",
+  "metrics": "MOTA/IDF1/IDSW, per-frame Hungarian matching IoU>=0.5, own implementation with scipy",
+  "environment": "4-core CPU, no GPU",
+  "variants": {
+    "bright": {
+      "mota": 0.06282450674974038,
+      "idf1": 0.13333333333333333,
+      "id_switches": 676,
+      "fn": 2544,
+      "fp": 390,
+      "gt_boxes": 3852,
+      "pred_boxes": 1698,
+      "idtp": 370,
+      "preprocess_ms_per_frame": 0.03741923332806134,
+      "detect_track_ms_per_frame": 175.66978259333456,
+      "n_track_ids": 16
+    },
+    "dark_raw": {
+      "mota": 0.06568016614745587,
+      "idf1": 0.12837962111458526,
+      "id_switches": 612,
+      "fn": 2627,
+      "fp": 360,
+      "gt_boxes": 3852,
+      "pred_boxes": 1585,
+      "idtp": 349,
+      "preprocess_ms_per_frame": 30.263408233330058,
+      "detect_track_ms_per_frame": 169.59962113333555,
+      "n_track_ids": 14
+    },
+    "gamma04": {
+      "mota": 0.05711318795430942,
+      "idf1": 0.13737155219037317,
+      "id_switches": 699,
+      "fn": 2545,
+      "fp": 388,
+      "gt_boxes": 3852,
+      "pred_boxes": 1695,
+      "idtp": 381,
+      "preprocess_ms_per_frame": 79.54242244666148,
+      "detect_track_ms_per_frame": 171.3732327400006,
+      "n_track_ids": 17
+    },
+    "zero_dce": {
+      "mota": 0.04595015576323991,
+      "idf1": 0.13214415726246814,
+      "id_switches": 709,
+      "fn": 2588,
+      "fp": 378,
+      "gt_boxes": 3852,
+      "pred_boxes": 1642,
+      "idtp": 363,
+      "preprocess_ms_per_frame": 6070.49699484667,
+      "detect_track_ms_per_frame": 163.75498892666656,
+      "n_track_ids": 17
+    }
+  }
+}

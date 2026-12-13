@@ -1,0 +1,12 @@
+# Tested environment: Python 3.12.3, 4-core CPU, no GPU.
+# For GPU fine-tuning, install the CUDA build of torch matching your driver
+# from https://pytorch.org/get-started/locally/ instead of the +cpu wheel.
+torch==2.15.0+cpu
+torchvision==0.29.2+cpu
+ultralytics==8.4.236
+opencv-python-headless==5.1.0.95
+numpy==2.5.4
+pillow==13.0.0
+scipy==1.18.1
+huggingface-hub
+lap>=0.5.12  # ByteTrack linear assignment (Ultralytics tracker dep)
