@@ -1,0 +1,320 @@
+{
+  "schema": "detection-v2",
+  "dataset": "ExDark mirror test subset, not full ExDark",
+  "manifest_sha256": "59efff4f838b299dd008db297e989d5f6951b2ad51ab78f4e5375e3150610ce1",
+  "label_yaml_sha256": "25d571f59282ecfa90c1fc4a4139e92ba1c9b4dd12203dbe12b45b812b389f55",
+  "image_count": 8,
+  "gt_instances": 23,
+  "images_sha256": {
+    "2015_00074_jpg.rf.a41d7af808b25b6fb23f25bab66985ab.jpg": "a353c44fd1973e2d688374eb055f2545231af722d074f7feeff4ae804891b232",
+    "2015_01088_jpg.rf.67b7311909d92270fe3593025b457934.jpg": "b37c9ff5019d9f9261660e3353ada53bd1e960c4a45e271cfe59ebb60697f486",
+    "2015_02149_jpg.rf.2d4d0532b1bdbd67ce62f6f597eab718.jpg": "e8bc8ba23ae0283d7326b7e56d07e751b0da829edb94dc1dc02e1c826fe02af3",
+    "2015_03165_jpg.rf.273ff304a196daf901d3b9b5a2b6564c.jpg": "e53cdf4af1e815ac0822f41ed8e6493c5514c025321a35612b02f030f9fd9174",
+    "2015_04334_jpg.rf.8bff3232554bca79c6c40961f03771fc.jpg": "9d4f2d63eabc36f81235d35e6c4a9b7a82524d931fe03f2a767b2afcf468e057",
+    "2015_05286_jpg.rf.b8b2db5364cf69d415ae02c5e4e05933.jpg": "380922dec9d03612dcb45bea07825bf4c1a9edf4159d5be1bd17c2dba7e0993c",
+    "2015_06328_jpg.rf.63e7611fcb8b2df5125606d65f2dd9b5.jpg": "adb172c1af76282081032713aef37289df156fc04791ceeecd68e1827cc1456e",
+    "2015_07299_jpg.rf.7002a6e93c47c1940e2fda7f14fa3ced.jpg": "1e2a8ccf6b1c4a4138352a96a6844bb6a0006c153b8f1ed4d4b3cf5b12d6c393"
+  },
+  "labels_sha256": {
+    "2015_00074_jpg.rf.a41d7af808b25b6fb23f25bab66985ab.jpg": "6990b99e7a754d05be3942eeb7b6e30e75facbfa99cf69e829b8fce64194d6a2",
+    "2015_01088_jpg.rf.67b7311909d92270fe3593025b457934.jpg": "2b8473e20415e5a5960216f998a27a69a0ff2bf9950c054ec8ceba2ac1f209cb",
+    "2015_02149_jpg.rf.2d4d0532b1bdbd67ce62f6f597eab718.jpg": "42c53e34529cf58d3ccbef239b9b0cad4f441a576066ab28580a1f6c7aa7b8d9",
+    "2015_03165_jpg.rf.273ff304a196daf901d3b9b5a2b6564c.jpg": "e2b265aa8ad9ac7c7c8ae26059d12ff4014e6280949f887d4ff35cb12bf5bdce",
+    "2015_04334_jpg.rf.8bff3232554bca79c6c40961f03771fc.jpg": "330499be1c8a97f4784aeda253a45114b11107372c2dd39c8320455aa3605d7a",
+    "2015_05286_jpg.rf.b8b2db5364cf69d415ae02c5e4e05933.jpg": "03fe6681f6d88f82b48bd823540e9fb9ef621a768aaa908bc0da0981edeb4adc",
+    "2015_06328_jpg.rf.63e7611fcb8b2df5125606d65f2dd9b5.jpg": "2d455dd9f0c32c2659b75963e98e8a3471e5fe864f70ae0cf9ab221542122a46",
+    "2015_07299_jpg.rf.7002a6e93c47c1940e2fda7f14fa3ced.jpg": "f34487a6990b2e6974c7ece7f20764daf72da3b760af7af9c43e8d7647dcf60e"
+  },
+  "detector_weights_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+  "zero_dce_weights_sha256": "a4395acb874f320375d9704997cef874eaaaaa26a1777ceb29a92b70f74c3612",
+  "detector": "YOLO11n COCO pretrained, Ultralytics assets v8.3.0",
+  "imgsz": 640,
+  "conf_for_ap": 0.001,
+  "nms_iou": 0.7,
+  "precision_recall": "conf=0.25, IoU=0.5, micro-average",
+  "ap_method": "COCO-style 101-point interpolation, own implementation",
+  "class_mapping_exdark_to_coco": {
+    "Bicycle": 1,
+    "Boat": 8,
+    "Bottle": 39,
+    "Bus": 5,
+    "Car": 2,
+    "Cat": 15,
+    "Chair": 56,
+    "Cup": 41,
+    "Dog": 16,
+    "Motorbike": 3,
+    "People": 0,
+    "Table": 60
+  },
+  "versions": {
+    "torch": "2.15.0+cpu",
+    "ultralytics": "8.4.236",
+    "pycocotools": "2.0.11"
+  },
+  "timing": "batch 1, sequential preprocess+predict, excludes image decode",
+  "canonical_ap_method": "pycocotools COCOeval bbox, maxDets=[1,10,100]",
+  "variants": {
+    "raw": {
+      "map50": 0.6828289017627256,
+      "map50_95": 0.3260199573171874,
+      "precision_at_conf025_iou05": 0.7222222222222222,
+      "recall_at_conf025_iou05": 0.5652173913043478,
+      "tp": 13,
+      "fp": 5,
+      "fn": 10,
+      "preprocess_ms_per_image": 0.0005670000007285125,
+      "detect_ms_per_image": 29.055661499995722,
+      "total_ms_per_image": 29.05622849999645,
+      "fps_preprocess_and_predict": 34.41602890754119,
+      "per_class": {
+        "Bicycle": {
+          "ap50": 1.0000000000000007,
+          "ap50_95": 0.18000000000000013,
+          "gt_instances": 1
+        },
+        "Boat": {
+          "ap50": 0.0,
+          "ap50_95": 0.0,
+          "gt_instances": 1
+        },
+        "Bottle": {
+          "ap50": null,
+          "ap50_95": null,
+          "gt_instances": 0
+        },
+        "Bus": {
+          "ap50": 1.0000000000000007,
+          "ap50_95": 0.9000000000000006,
+          "gt_instances": 1
+        },
+        "Car": {
+          "ap50": 1.0000000000000007,
+          "ap50_95": 0.30000000000000016,
+          "gt_instances": 1
+        },
+        "Cat": {
+          "ap50": 1.0000000000000007,
+          "ap50_95": 0.40000000000000024,
+          "gt_instances": 1
+        },
+        "Chair": {
+          "ap50": 0.2574257425742575,
+          "ap50_95": 0.10355535553555358,
+          "gt_instances": 4
+        },
+        "Cup": {
+          "ap50": null,
+          "ap50_95": null,
+          "gt_instances": 0
+        },
+        "Dog": {
+          "ap50": 0.5049504950495052,
+          "ap50_95": 0.40396039603960415,
+          "gt_instances": 2
+        },
+        "Motorbike": {
+          "ap50": null,
+          "ap50_95": null,
+          "gt_instances": 0
+        },
+        "People": {
+          "ap50": 0.7002549764780402,
+          "ap50_95": 0.32064390696234046,
+          "gt_instances": 12
+        },
+        "Table": {
+          "ap50": null,
+          "ap50_95": null,
+          "gt_instances": 0
+        }
+      },
+      "cocoeval": {
+        "map50_95": 0.3260199573171872,
+        "map50": 0.6828289017627253,
+        "ap_small": null,
+        "ap_medium": 0.23051376325216866,
+        "ap_large": 0.33345120226308345,
+        "max_dets": [
+          1,
+          10,
+          100
+        ]
+      }
+    },
+    "gamma04": {
+      "map50": 0.3616247543944653,
+      "map50_95": 0.2163656695797756,
+      "precision_at_conf025_iou05": 0.6153846153846154,
+      "recall_at_conf025_iou05": 0.34782608695652173,
+      "tp": 8,
+      "fp": 5,
+      "fn": 15,
+      "preprocess_ms_per_image": 7.039471500036143,
+      "detect_ms_per_image": 25.989113749972148,
+      "total_ms_per_image": 33.02858525000829,
+      "fps_preprocess_and_predict": 30.276803939089366,
+      "per_class": {
+        "Bicycle": {
+          "ap50": 0.02040816326530615,
+          "ap50_95": 0.006122448979591845,
+          "gt_instances": 1
+        },
+        "Boat": {
+          "ap50": 0.0,
+          "ap50_95": 0.0,
+          "gt_instances": 1
+        },
+        "Bottle": {
+          "ap50": null,
+          "ap50_95": null,
+          "gt_instances": 0
+        },
+        "Bus": {
+          "ap50": 1.0000000000000007,
+          "ap50_95": 0.9000000000000006,
+          "gt_instances": 1
+        },
+        "Car": {
+          "ap50": 1.0000000000000007,
+          "ap50_95": 0.40000000000000024,
+          "gt_instances": 1
+        },
+        "Cat": {
+          "ap50": 0.0,
+          "ap50_95": 0.0,
+          "gt_instances": 1
+        },
+        "Chair": {
+          "ap50": 0.3124312431243127,
+          "ap50_95": 0.16545654565456552,
+          "gt_instances": 4
+        },
+        "Cup": {
+          "ap50": null,
+          "ap50_95": null,
+          "gt_instances": 0
+        },
+        "Dog": {
+          "ap50": 0.0,
+          "ap50_95": 0.0,
+          "gt_instances": 2
+        },
+        "Motorbike": {
+          "ap50": null,
+          "ap50_95": null,
+          "gt_instances": 0
+        },
+        "People": {
+          "ap50": 0.5601586287661021,
+          "ap50_95": 0.2593463620040466,
+          "gt_instances": 12
+        },
+        "Table": {
+          "ap50": null,
+          "ap50_95": null,
+          "gt_instances": 0
+        }
+      },
+      "cocoeval": {
+        "map50_95": 0.21626359869364156,
+        "map50": 0.36162475439446506,
+        "ap_small": null,
+        "ap_medium": 0.2306406207204674,
+        "ap_large": 0.26465784333535386,
+        "max_dets": [
+          1,
+          10,
+          100
+        ]
+      }
+    },
+    "zero_dce": {
+      "map50": 0.6313051059244195,
+      "map50_95": 0.32586046881430997,
+      "precision_at_conf025_iou05": 0.7857142857142857,
+      "recall_at_conf025_iou05": 0.4782608695652174,
+      "tp": 11,
+      "fp": 3,
+      "fn": 12,
+      "preprocess_ms_per_image": 186.79975512500846,
+      "detect_ms_per_image": 32.36111437504974,
+      "total_ms_per_image": 219.1608695000582,
+      "fps_preprocess_and_predict": 4.562858334524606,
+      "per_class": {
+        "Bicycle": {
+          "ap50": 1.0000000000000007,
+          "ap50_95": 0.10423728813559327,
+          "gt_instances": 1
+        },
+        "Boat": {
+          "ap50": 0.0,
+          "ap50_95": 0.0,
+          "gt_instances": 1
+        },
+        "Bottle": {
+          "ap50": null,
+          "ap50_95": null,
+          "gt_instances": 0
+        },
+        "Bus": {
+          "ap50": 1.0000000000000007,
+          "ap50_95": 0.9000000000000006,
+          "gt_instances": 1
+        },
+        "Car": {
+          "ap50": 1.0000000000000007,
+          "ap50_95": 0.30000000000000016,
+          "gt_instances": 1
+        },
+        "Cat": {
+          "ap50": 1.0000000000000007,
+          "ap50_95": 0.8000000000000005,
+          "gt_instances": 1
+        },
+        "Chair": {
+          "ap50": 0.4224422442244231,
+          "ap50_95": 0.21138613861386163,
+          "gt_instances": 4
+        },
+        "Cup": {
+          "ap50": null,
+          "ap50_95": null,
+          "gt_instances": 0
+        },
+        "Dog": {
+          "ap50": 0.0,
+          "ap50_95": 0.0,
+          "gt_instances": 2
+        },
+        "Motorbike": {
+          "ap50": null,
+          "ap50_95": null,
+          "gt_instances": 0
+        },
+        "People": {
+          "ap50": 0.6279986031709299,
+          "ap50_95": 0.2912603237650235,
+          "gt_instances": 12
+        },
+        "Table": {
+          "ap50": null,
+          "ap50_95": null,
+          "gt_instances": 0
+        }
+      },
+      "cocoeval": {
+        "map50_95": 0.32560678205322857,
+        "map50": 0.630611618854193,
+        "ap_small": null,
+        "ap_medium": 0.21810104087331808,
+        "ap_large": 0.3900599230429955,
+        "max_dets": [
+          1,
+          10,
+          100
+        ]
+      }
+    }
+  }
+}
