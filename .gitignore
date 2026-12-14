@@ -7,3 +7,7 @@ weights/
 *.pth
 runs/
 .DS_Store
+
+# Reproducible local evaluation outputs
+results/detection_runs/
+results/tracking_runs/

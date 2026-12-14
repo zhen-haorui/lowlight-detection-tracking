@@ -11,23 +11,28 @@ conf=0.001 (for AP), NMS IoU=0.7, classes restricted to the 12 COCO ids
 that map to ExDark classes. Precision/Recall reported at conf=0.25,
 IoU=0.5, micro-averaged over classes.
 
-Metrics: COCO-style AP with 101-point interpolation, implemented here
-(per-class greedy matching by descending confidence at each IoU threshold).
-This is a 400-image subset of the ExDark test split, NOT the full dataset.
+Metrics: canonical COCOeval bbox AP, plus self-implemented 101-point AP
+as a comparison with earlier runs. Default: a 400-image test subset.
 """
+import argparse
 import csv
+import hashlib
+from datetime import datetime, timezone
+from importlib.metadata import version
 import json
 import time
+from collections import Counter
 from pathlib import Path
 
 import cv2
 import numpy as np
 from ultralytics import YOLO
 
-from common import EXDARK_TO_COCO, ROOT, gamma_correct, load_zero_dce, zero_dce_enhance
+from common import (EXDARK_TO_COCO, ROOT, YOLO11N_SHA256, gamma_correct,
+                    load_zero_dce, verify_weights, zero_dce_enhance)
 
-EXDARK_NAMES = ['Bicycle', 'Boat', 'Bottle', 'Bus', 'Car', 'Cat', 'Chair',
-                'Cup', 'Dog', 'Motorbike', 'People', 'Table']
+from coco_metrics import evaluate_coco, make_coco_inputs
+from exdark_labels import EXDARK_NAMES, read_labels, validate_yaml
 COCO_TO_EXDARK = {v: k for k, v in EXDARK_TO_COCO.items()}
 VARIANTS = ["raw", "gamma04", "zero_dce"]
 CONF_AP = 0.001
@@ -41,19 +46,16 @@ def load_gt(test_dir: Path, files):
     gt, sizes = {}, {}
     for name in files:
         img = cv2.imread(str(test_dir / "images" / name))
+        if img is None:
+            raise ValueError(f"Cannot decode image {name}")
         h, w = img.shape[:2]
         sizes[name] = (w, h)
         boxes = []
         label = test_dir / "labels" / (Path(name).stem + ".txt")
-        if label.exists():
-            for line in label.read_text().splitlines():
-                p = line.split()
-                if len(p) != 5:
-                    continue
-                cls, xc, yc, bw, bh = int(p[0]), *map(float, p[1:])
-                boxes.append((EXDARK_NAMES[cls],
-                              ((xc - bw / 2) * w, (yc - bh / 2) * h,
-                               (xc + bw / 2) * w, (yc + bh / 2) * h)))
+        for cls, xc, yc, bw, bh in read_labels(label):
+            boxes.append((EXDARK_NAMES[cls],
+                          ((xc - bw / 2) * w, (yc - bh / 2) * h,
+                           (xc + bw / 2) * w, (yc + bh / 2) * h)))
         gt[name] = boxes
     return gt, sizes
 
@@ -141,23 +143,45 @@ def draw_boxes(img_bgr, boxes, color, label_prefix=""):
 
 
 def main():
-    manifest = json.loads((ROOT / "results" / "subset_manifest.json").read_text())
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--output", type=Path, help="new, non-existing directory for this run")
+    ap.add_argument("--manifest", type=Path, default=ROOT / "results" / "subset_manifest.json")
+    args = ap.parse_args()
+    source_manifest = args.manifest
+    manifest = json.loads(source_manifest.read_text())
     files = manifest["files"]
+    if not files or len(files) != len(set(files)) or any(Path(name).name != name for name in files):
+        ap.error("manifest must contain unique image basenames")
     test_dir = ROOT / "data" / "_hf_exdark" / "data" / "test"
+    validate_yaml(test_dir.parent / "data.yaml")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    output = args.output or ROOT / "results" / "detection_runs" / stamp
+    if output.exists():
+        ap.error(f"output already exists: {output}; use a new directory")
     gt, sizes = load_gt(test_dir, files)
+    counts = dict(Counter(c for boxes in gt.values() for c, _ in boxes))
+    if ("instances_in_subset" in manifest and counts != manifest["instances_in_subset"]
+            or "subset_size" in manifest and len(files) != manifest["subset_size"]
+            or "total_instances" in manifest and sum(counts.values()) != manifest["total_instances"]):
+        ap.error("manifest annotation count disagrees with the local files")
     print(f"subset: {len(files)} images, "
           f"{sum(len(v) for v in gt.values())} GT instances")
 
-    # GT annotation sanity-check figure (3 samples)
+    detector_weights = ROOT / "weights" / "yolo11n.pt"
+    dce_weights = ROOT / "weights" / "Epoch99.pth"
+    detector_hash = verify_weights(detector_weights, YOLO11N_SHA256)
+    output.mkdir(parents=True)
+    (output / "subset_manifest.json").write_bytes(source_manifest.read_bytes())
+    # GT annotation sanity-check figure (up to 3 samples)
     check = []
     for name in files[:: max(1, len(files) // 3)][:3]:
         img = cv2.imread(str(test_dir / "images" / name))
         check.append(draw_boxes(img, gt[name], (0, 255, 0), "GT:"))
-    cv2.imwrite(str(ROOT / "results" / "gt_check.png"),
+    cv2.imwrite(str(output / "gt_check.png"),
                 np.hstack([cv2.resize(c, (426, 426)) for c in check]))
 
-    dce = load_zero_dce(ROOT / "weights" / "Epoch99.pth")
-    model = YOLO(str(ROOT / "weights" / "yolo11n.pt"))
+    dce = load_zero_dce(dce_weights)
+    model = YOLO(str(detector_weights))
     coco_ids = sorted(COCO_TO_EXDARK.keys())
 
     # warmup (not timed)
@@ -167,7 +191,8 @@ def main():
                       classes=coco_ids, verbose=False)
 
     summary = {}
-    figure_samples = [files[i] for i in (0, 130, 260)]
+    n_samples = min(3, len(files))
+    figure_samples = [files[i * len(files) // n_samples] for i in range(n_samples)]
     figure_panels = {f: {} for f in figure_samples}
 
     for variant in VARIANTS:
@@ -215,15 +240,21 @@ def main():
                    for t in np.arange(0.5, 0.96, 0.05)]
             per_class[cls] = {
                 "ap50": aps[0],
-                "ap50_95": float(np.mean(aps)),
+                "ap50_95": float(np.mean(aps)) if aps[0] is not None else None,
                 "gt_instances": sum(1 for boxes in gt.values()
                                     for c, _ in boxes if c == cls),
             }
+        truth, predictions = make_coco_inputs(gt, sizes, preds_by_class, EXDARK_NAMES)
+        if variant == "raw":
+            (output / "coco_ground_truth.json").write_text(json.dumps(truth))
+        (output / f"coco_predictions_{variant}.json").write_text(json.dumps(predictions))
+        canonical = evaluate_coco(truth, predictions)
         precision, recall, tp, fp, fn = pr_at_conf(preds_by_class, gt)
+        ap50 = [v["ap50"] for v in per_class.values() if v["ap50"] is not None]
+        ap50_95 = [v["ap50_95"] for v in per_class.values() if v["ap50_95"] is not None]
         summary[variant] = {
-            "map50": float(np.mean([v["ap50"] for v in per_class.values()])),
-            "map50_95": float(np.mean([v["ap50_95"]
-                                       for v in per_class.values()])),
+            "map50": float(np.mean(ap50)) if ap50 else None,
+            "map50_95": float(np.mean(ap50_95)) if ap50_95 else None,
             "precision_at_conf025_iou05": precision,
             "recall_at_conf025_iou05": recall,
             "tp": tp, "fp": fp, "fn": fn,
@@ -231,12 +262,13 @@ def main():
             "detect_ms_per_image": float(np.mean(det_times) * 1000),
             "total_ms_per_image": float((np.mean(pre_times)
                                          + np.mean(det_times)) * 1000),
-            "fps_end_to_end": float(1.0 / (np.mean(pre_times)
+            "fps_preprocess_and_predict": float(1.0 / (np.mean(pre_times)
                                            + np.mean(det_times))),
             "per_class": per_class,
+            "cocoeval": canonical,
         }
         s = summary[variant]
-        print(f"{variant}: mAP50={s['map50']:.4f} mAP50-95={s['map50_95']:.4f} "
+        print(f"{variant}: COCOeval mAP50={canonical['map50']}, mAP50-95={canonical['map50_95']} "
               f"P={precision:.4f} R={recall:.4f} "
               f"pre={s['preprocess_ms_per_image']:.1f}ms "
               f"det={s['detect_ms_per_image']:.1f}ms")
@@ -244,51 +276,63 @@ def main():
     rows = []
     for f in figure_samples:
         rows.append(np.hstack([figure_panels[f][v] for v in VARIANTS]))
-    cv2.imwrite(str(ROOT / "results" / "detection_comparison.png"),
+    cv2.imwrite(str(output / "detection_comparison.png"),
                 np.vstack(rows))
 
     meta = {
-        "dataset": "ExDark test split stratified subset (400 images, "
-                   "1318 instances, seed=42) - subset, not full ExDark",
+        "schema": "detection-v2",
+        "dataset": "ExDark mirror test subset, not full ExDark",
+        "manifest_sha256": hashlib.sha256(source_manifest.read_bytes()).hexdigest(),
+        "label_yaml_sha256": hashlib.sha256((test_dir.parent / "data.yaml").read_bytes()).hexdigest(),
+        "image_count": len(files),
+        "gt_instances": sum(map(len, gt.values())),
+        "images_sha256": {n: hashlib.sha256((test_dir / "images" / n).read_bytes()).hexdigest()
+                          for n in files},
+        "labels_sha256": {n: hashlib.sha256((test_dir / "labels" / (Path(n).stem + ".txt")).read_bytes()).hexdigest()
+                          for n in files},
+        "detector_weights_sha256": detector_hash,
+        "zero_dce_weights_sha256": hashlib.sha256(dce_weights.read_bytes()).hexdigest(),
         "detector": "YOLO11n COCO pretrained, Ultralytics assets v8.3.0",
         "imgsz": IMGSZ, "conf_for_ap": CONF_AP, "nms_iou": NMS_IOU,
         "precision_recall": f"conf={CONF_PR}, IoU=0.5, micro-average",
         "ap_method": "COCO-style 101-point interpolation, own implementation",
         "class_mapping_exdark_to_coco": EXDARK_TO_COCO,
-        "environment": "4-core CPU, no GPU, torch 2.15.0+cpu, "
-                       "ultralytics 8.4.236, batch=1 sequential timing",
+        "versions": {pkg: version(pkg) for pkg in ("torch", "ultralytics", "pycocotools")},
+        "timing": "batch 1, sequential preprocess+predict, excludes image decode",
+        "canonical_ap_method": "pycocotools COCOeval bbox, maxDets=[1,10,100]",
         "variants": summary,
     }
-    with open(ROOT / "results" / "detection_summary.json", "w") as f:
+    with open(output / "detection_summary.json", "w") as f:
         json.dump(meta, f, indent=2, ensure_ascii=False)
-    with open(ROOT / "results" / "detection_ablation.csv", "w",
+    with open(output / "detection_ablation.csv", "w",
               newline="") as f:
         w = csv.writer(f)
-        w.writerow(["variant", "mAP@0.5", "mAP@0.5:0.95", "Precision@0.25",
+        w.writerow(["variant", "COCOeval_mAP50", "COCOeval_mAP50_95",
+                    "custom_mAP50", "custom_mAP50_95", "Precision@0.25",
                     "Recall@0.25", "preprocess_ms", "detect_ms",
-                    "total_ms", "FPS"])
+                    "preprocess_and_predict_ms", "preprocess_and_predict_fps"])
         for v in VARIANTS:
             s = summary[v]
-            w.writerow([v, f"{s['map50']:.4f}", f"{s['map50_95']:.4f}",
+            w.writerow([v, s["cocoeval"]["map50"], s["cocoeval"]["map50_95"],
+                         s["map50"], s["map50_95"],
                         f"{s['precision_at_conf025_iou05']:.4f}",
                         f"{s['recall_at_conf025_iou05']:.4f}",
                         f"{s['preprocess_ms_per_image']:.1f}",
                         f"{s['detect_ms_per_image']:.1f}",
                         f"{s['total_ms_per_image']:.1f}",
-                        f"{s['fps_end_to_end']:.2f}"])
-    with open(ROOT / "results" / "per_class_ap.csv", "w", newline="") as f:
+                        f"{s['fps_preprocess_and_predict']:.2f}"])
+    with open(output / "per_class_ap.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["class", "gt_instances"] +
-                   [f"{v}_AP50" for v in VARIANTS] +
-                   [f"{v}_AP50_95" for v in VARIANTS])
+                   [f"{v}_custom_AP50" for v in VARIANTS] +
+                   [f"{v}_custom_AP50_95" for v in VARIANTS])
         for cls in EXDARK_NAMES:
             w.writerow([cls, summary["raw"]["per_class"][cls]["gt_instances"]]
-                       + [f"{summary[v]['per_class'][cls]['ap50']:.4f}"
+                       + [summary[v]["per_class"][cls]["ap50"]
                           for v in VARIANTS]
-                       + [f"{summary[v]['per_class'][cls]['ap50_95']:.4f}"
+                       + [summary[v]["per_class"][cls]["ap50_95"]
                           for v in VARIANTS])
-    print("written results/detection_summary.json, detection_ablation.csv, "
-          "per_class_ap.csv, detection_comparison.png, gt_check.png")
+    print(output / "detection_summary.json")
 
 
 if __name__ == "__main__":

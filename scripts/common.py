@@ -20,10 +20,10 @@ ZERO_DCE_WEIGHTS_URL = (
     "e0f4adc54d0f23348c4a9b84acc08fe8778d5bfd/"
     "Zero-DCE_code/snapshots/Epoch99.pth"
 )
+YOLO11N_SHA256 = "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1"
 ZERO_DCE_SHA256 = "a4395acb874f320375d9704997cef874eaaaaa26a1777ceb29a92b70f74c3612"
 
-# ExDark 12 classes (order as in the dronefreak/ExDark data.yaml, verified
-# at download time by prepare_data.py) -> COCO class id in YOLO11 pretrained.
+# ExDark class names -> COCO class ID in YOLO11 pretrained.
 EXDARK_TO_COCO = {
     "Bicycle": 1,    # bicycle
     "Boat": 8,       # boat
@@ -73,10 +73,18 @@ def download(url: str, dest: Path):
         urllib.request.urlretrieve(url, dest)
 
 
+def verify_weights(path: Path, expected_sha256: str) -> str:
+    if not path.is_file():
+        raise FileNotFoundError(f"Missing model weights: {path}. Run prepare_data.py first.")
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest != expected_sha256:
+        raise ValueError(f"Unexpected SHA256 for model weights {path}: {digest}")
+    return digest
+
+
 def load_zero_dce(weights: Path) -> DCENet:
     download(ZERO_DCE_WEIGHTS_URL, weights)
-    digest = hashlib.sha256(weights.read_bytes()).hexdigest()
-    assert digest == ZERO_DCE_SHA256, f"weights sha256 mismatch: {digest}"
+    verify_weights(weights, ZERO_DCE_SHA256)
     model = DCENet()
     state = torch.load(weights, map_location="cpu", weights_only=True)
     model.load_state_dict(state)  # strict: keys/shapes must match exactly

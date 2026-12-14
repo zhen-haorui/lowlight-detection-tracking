@@ -1,15 +1,4 @@
-# ByteTrack config used in tracking_eval.py.
-# Values equal the Ultralytics bytetrack.yaml defaults (AGPL-3.0);
-# ByteTrack: Zhang et al., ECCV 2022, https://github.com/ifzhang/ByteTrack
-#
-# A low-threshold variant (track_high=0.15, track_low=0.05,
-# new_track=0.15, detector conf=0.05, imgsz=1280) was tested on the
-# darkened MOT17-02 clip and rejected: false positives exploded
-# (bright reference MOTA 0.063 -> -0.389, FP 390 -> 2117) because
-# YOLO11n emits many low-confidence boxes on this crowded scene.
-# The delivered results therefore use the default thresholds below
-# with detector conf=0.1 and imgsz=960 (imgsz=1280 was also tested:
-# bright MOTA -0.065 vs 0.063 at 960, more FP on small pedestrians).
+# Default ByteTrack thresholds. Tune on a separate validation sequence.
 tracker_type: bytetrack
 track_high_thresh: 0.25
 track_low_thresh: 0.1

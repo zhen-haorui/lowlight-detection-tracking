@@ -12,58 +12,50 @@ Sources (public, recorded in README):
 """
 import argparse
 import collections
-import hashlib
 import json
 import random
 from pathlib import Path
 
-from common import ROOT, download
+from common import ROOT, YOLO11N_SHA256, download, verify_weights
+from exdark_labels import EXDARK_NAMES, read_labels, validate_yaml
 
 EXDARK_REPO = "dronefreak/ExDark"
+EXDARK_REVISION = "4f1eec8db4828c142e02c589bb9ee97fdd7cf764"
 MOT_REPO = "Hercules17/MOT17"
+MOT_REVISION = "acc002e492c01daaca6f77535def47371d43b54b"
 YOLO_WEIGHTS_URL = ("https://github.com/ultralytics/assets/releases/"
                     "download/v8.3.0/yolo11n.pt")
-EXDARK_NAMES = ['Bicycle', 'Boat', 'Bottle', 'Bus', 'Car', 'Cat', 'Chair',
-                'Cup', 'Dog', 'Motorbike', 'People', 'Table']
 
-
-def sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def download_exdark_test():
     from huggingface_hub import snapshot_download
     dest = ROOT / "data" / "_hf_exdark"
-    snapshot_download(EXDARK_REPO, repo_type="dataset", local_dir=dest,
+    snapshot_download(EXDARK_REPO, repo_type="dataset", revision=EXDARK_REVISION, local_dir=dest,
                       allow_patterns=["data/data.yaml", "data/test/**"])
+    validate_yaml(dest / "data" / "data.yaml")
     return dest / "data" / "test"
 
 
 def download_mot17(n_frames: int):
     from huggingface_hub import snapshot_download
+    if n_frames < 1:
+        raise ValueError("MOT frame count must be positive")
     dest = ROOT / "data" / "_hf_mot17"
     patterns = [f"train/MOT17-02-FRCNN/img1/{i:06d}.jpg"
                 for i in range(1, n_frames + 1)]
     patterns += ["train/MOT17-02-FRCNN/gt/gt.txt",
                  "train/MOT17-02-FRCNN/seqinfo.ini"]
-    snapshot_download(MOT_REPO, repo_type="dataset", local_dir=dest,
+    snapshot_download(MOT_REPO, repo_type="dataset", revision=MOT_REVISION, local_dir=dest,
                       allow_patterns=patterns)
     return dest / "train" / "MOT17-02-FRCNN"
-
-
-def read_labels(label_path: Path):
-    rows = []
-    if label_path.exists():
-        for line in label_path.read_text().splitlines():
-            p = line.split()
-            if len(p) == 5:
-                rows.append((int(p[0]), *map(float, p[1:])))
-    return rows
 
 
 def stratified_subset(test_dir: Path, n: int, seed: int):
     images = sorted(p for p in (test_dir / "images").glob("*")
                     if p.suffix.lower() in {".jpg", ".jpeg", ".png"})
+    if not 1 <= n <= len(images):
+        raise ValueError(f"subset size must be 1..{len(images)}, got {n}")
     groups = collections.defaultdict(list)
     label_cache = {}
     for img in images:
@@ -96,7 +88,10 @@ def stratified_subset(test_dir: Path, n: int, seed: int):
             instances[EXDARK_NAMES[r[0]]] += 1
     manifest = {
         "source": f"https://huggingface.co/datasets/{EXDARK_REPO}",
-        "split": "test (734 images in mirror)",
+        "source_revision": EXDARK_REVISION,
+        "split": "test",
+        "source_split_size": total,
+        "seed": seed,
         "subset_size": len(selected),
         "sampling": ("stratified by dominant GT class, proportional allocation, "
                      f"seed={seed}"),
@@ -133,7 +128,7 @@ def main():
 
     weights = ROOT / "weights" / "yolo11n.pt"
     download(YOLO_WEIGHTS_URL, weights)
-    print(f"yolo11n.pt {weights.stat().st_size} bytes sha256 {sha256(weights)}")
+    print(f"yolo11n.pt {weights.stat().st_size} bytes sha256 {verify_weights(weights, YOLO11N_SHA256)}")
 
 
 if __name__ == "__main__":

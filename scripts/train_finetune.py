@@ -20,10 +20,9 @@ ids directly, so the COCO mapping in detection_eval.py must be bypassed).
 import argparse
 from pathlib import Path
 
-from common import ROOT
-
-EXDARK_NAMES = ['Bicycle', 'Boat', 'Bottle', 'Bus', 'Car', 'Cat', 'Chair',
-                'Cup', 'Dog', 'Motorbike', 'People', 'Table']
+from common import ROOT, YOLO11N_SHA256, verify_weights
+from exdark_labels import EXDARK_NAMES, validate_yaml
+from prepare_data import EXDARK_REPO, EXDARK_REVISION
 
 
 def main():
@@ -38,10 +37,11 @@ def main():
 
     from huggingface_hub import snapshot_download
     dest = ROOT / "data" / "_hf_exdark"
-    snapshot_download("dronefreak/ExDark", repo_type="dataset",
+    snapshot_download(EXDARK_REPO, repo_type="dataset", revision=EXDARK_REVISION,
                       local_dir=dest,
-                      allow_patterns=["data/train/**", "data/valid/**"])
+                      allow_patterns=["data/data.yaml", "data/train/**", "data/valid/**"])
     data_root = dest / "data"
+    validate_yaml(data_root / "data.yaml")
     yaml_path = ROOT / "data" / "exdark_finetune.yaml"
     yaml_path.write_text(
         f"path: {data_root}\n"
@@ -49,10 +49,12 @@ def main():
         "val: valid/images\n"
         "test: test/images\n"
         f"nc: {len(EXDARK_NAMES)}\n"
-        f"names: {EXDARK_NAMES}\n")
+        f"names: {list(EXDARK_NAMES)}\n")
 
     from ultralytics import YOLO
-    model = YOLO(str(ROOT / "weights" / "yolo11n.pt"))
+    weights = ROOT / "weights" / "yolo11n.pt"
+    verify_weights(weights, YOLO11N_SHA256)
+    model = YOLO(str(weights))
     model.train(data=str(yaml_path), epochs=args.epochs, batch=args.batch,
                 imgsz=args.imgsz, device=args.device, freeze=args.freeze,
                 project=str(ROOT / "runs"), name="exdark_finetune",
